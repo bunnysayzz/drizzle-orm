@@ -4,6 +4,7 @@ import {
 	date,
 	integer,
 	json,
+	jsonb,
 	pgEnum,
 	pgTable,
 	serial,
@@ -232,6 +233,36 @@ test('array #8: json array default', async (t) => {
 			primaryKey: false,
 			notNull: false,
 			default: '\'{"{\\"a\\":1}","{\\"b\\":2}"}\'',
+		},
+	});
+});
+
+test('array #8b: jsonb array default with quotes and backslashes', async (t) => {
+	const from = {
+		test: pgTable('test', {
+			id: serial('id').primaryKey(),
+		}),
+	};
+	const to = {
+		test: pgTable('test', {
+			id: serial('id').primaryKey(),
+			values: jsonb('values').array().default([{ a: 'hello"world', b: 'c:\\\\path' }]),
+		}),
+	};
+
+	const { statements } = await diffTestSchemas(from, to, []);
+
+	expect(statements.length).toBe(1);
+	expect(statements[0]).toStrictEqual({
+		type: 'alter_table_add_column',
+		tableName: 'test',
+		schema: '',
+		column: {
+			name: 'values',
+			type: 'jsonb[]',
+			primaryKey: false,
+			notNull: false,
+			default: '\'{"{\\"a\\":\\"hello\\\\\\"world\\",\\"b\\":\\"c:\\\\\\\\\\\\\\\\path\\"}"}\'',
 		},
 	});
 });
